@@ -46,12 +46,18 @@ import {
   Info,
   ChevronDown,
   ChevronRight,
+  ShieldCheck,
+  FlaskConical,
 } from "lucide-react";
 
+import { sitemap, type SitemapNode } from "../sitemap";
 import { TokensSection } from "./TokensSection";
 import { StylesSection } from "./StylesSection";
 import { ComponentsSection } from "./ComponentsSection";
 import { OverviewSection } from "./OverviewSection";
+import { UtilitiesSection } from "./UtilitiesSection";
+import { AccessibilitySection } from "./AccessibilitySection";
+import { LabsSection } from "./LabsSection";
 import { ScrollArea } from "./ui/scroll-area";
 import { Input } from "./ui/input";
 import { Separator } from "./ui/separator";
@@ -62,152 +68,158 @@ import {
 } from "./ui/collapsible";
 
 // ──────────────────────────────────────────────────
-// Types — mirrors Fluent UI v9 Nav / NavCategory / NavSubItem
+// Types
 // ──────────────────────────────────────────────────
-type Section = "overview" | "tokens" | "styles" | "components";
+type Section = "overview" | "tokens" | "styles" | "components" | "utilities" | "accessibility" | "labs";
 
-interface NavSubItem {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
+const validSections: string[] = ["overview", "tokens", "styles", "components", "utilities", "accessibility", "labs"];
+
+// ──────────────────────────────────────────────────
+// Icon resolver — maps sitemap icon strings to lucide-react components
+// ──────────────────────────────────────────────────
+const iconMap: Record<string, React.ReactNode> = {
+  Home: <Home className="w-4 h-4" />,
+  Palette: <Palette className="w-4 h-4" />,
+  Type: <Type className="w-4 h-4" />,
+  Component: <ComponentIcon className="w-4 h-4" />,
+  Layers: <Layers className="w-4 h-4" />,
+  CircleDot: <CircleDot className="w-4 h-4" />,
+  Zap: <Zap className="w-4 h-4" />,
+  Ruler: <Ruler className="w-4 h-4" />,
+  Grid3x3: <Grid3x3 className="w-4 h-4" />,
+  Sparkles: <Sparkles className="w-4 h-4" />,
+  SquareMousePointer: <SquareMousePointer className="w-4 h-4" />,
+  LayoutList: <LayoutList className="w-4 h-4" />,
+  MessageSquare: <MessageSquare className="w-4 h-4" />,
+  FormInput: <FormInput className="w-4 h-4" />,
+  Layout: <Layout className="w-4 h-4" />,
+  Navigation: <Navigation className="w-4 h-4" />,
+  Maximize2: <Maximize2 className="w-4 h-4" />,
+  ShieldCheck: <ShieldCheck className="w-4 h-4" />,
+  Flask: <FlaskConical className="w-4 h-4" />,
+};
+
+const smallIconMap: Record<string, React.ReactNode> = {
+  Home: <Home className="w-3.5 h-3.5" />,
+  Palette: <Palette className="w-3.5 h-3.5" />,
+  Type: <Type className="w-3.5 h-3.5" />,
+  Component: <ComponentIcon className="w-3.5 h-3.5" />,
+  Layers: <Layers className="w-3.5 h-3.5" />,
+  CircleDot: <CircleDot className="w-3.5 h-3.5" />,
+  Zap: <Zap className="w-3.5 h-3.5" />,
+  Ruler: <Ruler className="w-3.5 h-3.5" />,
+  Grid3x3: <Grid3x3 className="w-3.5 h-3.5" />,
+  Sparkles: <Sparkles className="w-3.5 h-3.5" />,
+  SquareMousePointer: <SquareMousePointer className="w-3.5 h-3.5" />,
+  LayoutList: <LayoutList className="w-3.5 h-3.5" />,
+  MessageSquare: <MessageSquare className="w-3.5 h-3.5" />,
+  FormInput: <FormInput className="w-3.5 h-3.5" />,
+  Layout: <Layout className="w-3.5 h-3.5" />,
+  Navigation: <Navigation className="w-3.5 h-3.5" />,
+  Maximize2: <Maximize2 className="w-3.5 h-3.5" />,
+  ShieldCheck: <ShieldCheck className="w-3.5 h-3.5" />,
+  Flask: <FlaskConical className="w-3.5 h-3.5" />,
+};
+
+function resolveIcon(name?: string, small = false) {
+  if (!name) return null;
+  return small ? (smallIconMap[name] ?? null) : (iconMap[name] ?? null);
 }
 
-interface NavItemDef {
-  id: Section;
-  label: string;
-  icon: React.ReactNode;
-  children?: NavSubItem[];
-}
-
 // ──────────────────────────────────────────────────
-// Navigation Data (mirrors Fluent UI NavCategory → NavSubItem)
-// ──────────────────────────────────────────────────
-const navItems: NavItemDef[] = [
-  {
-    id: "overview",
-    label: "Overview",
-    icon: <Home className="w-4 h-4" />,
-  },
-  {
-    id: "tokens",
-    label: "Tokens",
-    icon: <Palette className="w-4 h-4" />,
-    children: [
-      { id: "colour", label: "Colour", icon: <Palette className="w-3.5 h-3.5" /> },
-      { id: "sidebar-colours", label: "Sidebar Colours", icon: <Palette className="w-3.5 h-3.5" /> },
-      { id: "typography", label: "Typography", icon: <Type className="w-3.5 h-3.5" /> },
-      { id: "spacing", label: "Spacing", icon: <Ruler className="w-3.5 h-3.5" /> },
-      { id: "radius", label: "Radius", icon: <CircleDot className="w-3.5 h-3.5" /> },
-      { id: "elevation", label: "Elevation", icon: <Layers className="w-3.5 h-3.5" /> },
-      { id: "motion", label: "Motion", icon: <Zap className="w-3.5 h-3.5" /> },
-    ],
-  },
-  {
-    id: "styles",
-    label: "Styles",
-    icon: <Type className="w-4 h-4" />,
-    children: [
-      { id: "colour-styles", label: "Colour Styles", icon: <Palette className="w-3.5 h-3.5" /> },
-      { id: "text-styles", label: "Text Styles", icon: <Type className="w-3.5 h-3.5" /> },
-      { id: "effect-styles", label: "Effect Styles", icon: <Sparkles className="w-3.5 h-3.5" /> },
-      { id: "grid-styles", label: "Grid Styles", icon: <Grid3x3 className="w-3.5 h-3.5" /> },
-    ],
-  },
-  {
-    id: "components",
-    label: "Components",
-    icon: <ComponentIcon className="w-4 h-4" />,
-    children: [
-      { id: "actions", label: "Actions", icon: <SquareMousePointer className="w-3.5 h-3.5" /> },
-      { id: "data-display", label: "Data Display", icon: <LayoutList className="w-3.5 h-3.5" /> },
-      { id: "feedback", label: "Feedback", icon: <MessageSquare className="w-3.5 h-3.5" /> },
-      { id: "forms", label: "Forms", icon: <FormInput className="w-3.5 h-3.5" /> },
-      { id: "layout", label: "Layout", icon: <Layout className="w-3.5 h-3.5" /> },
-      { id: "navigation", label: "Navigation", icon: <Navigation className="w-3.5 h-3.5" /> },
-      { id: "overlays", label: "Overlays", icon: <Maximize2 className="w-3.5 h-3.5" /> },
-    ],
-  },
-];
-
-// ─────────────────��────────────────────────────────
-// SidebarNavItem — mirrors Fluent UI TreeItem / NavCategory
+// Recursive SidebarNavItem — renders any depth from SitemapNode tree
 // ──────────────────────────────────────────────────
 function SidebarNavItem({
-  item,
-  activeSection,
-  activeSubSection,
-  onSelect,
-  onSelectSub,
+  node,
+  depth,
+  activePath,
+  onNavigate,
 }: {
-  item: NavItemDef;
-  activeSection: Section;
-  activeSubSection: string | null;
-  onSelect: (id: Section) => void;
-  onSelectSub: (section: Section, subId: string) => void;
+  node: SitemapNode;
+  depth: number;
+  activePath: string; // e.g. "components/actions/button/variants"
+  onNavigate: (path: string) => void;
 }) {
-  const isActive = activeSection === item.id;
-  const [open, setOpen] = useState(isActive);
+  const pathSegments = activePath.split("/");
+  // Is this node's id the one at this depth level?
+  const isThisNodeActive = pathSegments[depth] === node.id;
+  const isLeafActive = isThisNodeActive && pathSegments.length === depth + 1;
+  const hasChildren = node.children && node.children.length > 0;
+
+  const [open, setOpen] = useState(isThisNodeActive);
 
   useEffect(() => {
-    if (isActive && item.children) setOpen(true);
-  }, [isActive, item.children]);
+    if (isThisNodeActive && hasChildren) setOpen(true);
+  }, [isThisNodeActive, hasChildren]);
 
-  /* Leaf node — no children (mirrors Fluent TreeItem itemType="leaf") */
-  if (!item.children) {
+  // Build the path for this node by reconstructing from active path segments up to this depth
+  const buildPath = () => {
+    const prefix = pathSegments.slice(0, depth).join("/");
+    return prefix ? `${prefix}/${node.id}` : node.id;
+  };
+
+  const thisPath = buildPath();
+  const isSmallIcon = depth > 0;
+
+  /* Leaf node — no children */
+  if (!hasChildren) {
     return (
       <button
         role="treeitem"
-        aria-selected={isActive}
-        onClick={() => onSelect(item.id)}
-        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[var(--radius)] transition-all ${
-          isActive
+        aria-selected={isLeafActive}
+        onClick={() => onNavigate(thisPath)}
+        className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius)] transition-all ${
+          isLeafActive
             ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)]"
-            : "text-[var(--sidebar-foreground)] hover:bg-[var(--foreground)]/5"
+            : "text-[var(--sidebar-foreground)]/70 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--foreground)]/5"
         }`}
-        style={{ fontFamily: "var(--font-family-nobel)" }}
+        style={{
+          fontFamily: "var(--font-family-nobel)",
+          paddingLeft: depth === 0 ? undefined : undefined,
+        }}
       >
-        {item.icon}
+        {node.icon && resolveIcon(node.icon, isSmallIcon)}
         <span
           style={{
-            fontSize: "var(--text-sm)",
-            fontWeight: isActive ? ("var(--font-weight-bold)" as any) : ("var(--font-weight-book)" as any),
+            fontSize: depth === 0 ? "var(--text-sm)" : "var(--text-sm)",
+            fontWeight: isLeafActive ? ("var(--font-weight-bold)" as any) : ("var(--font-weight-book)" as any),
           }}
         >
-          {item.label}
+          {node.label}
         </span>
       </button>
     );
   }
 
-  /* Branch node — with children (mirrors Fluent TreeItem with expandIcon/collapseIcon) */
+  /* Branch node — with children */
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger asChild>
         <button
           role="treeitem"
           aria-expanded={open}
-          aria-selected={isActive}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[var(--radius)] transition-all ${
-            isActive && !activeSubSection
+          aria-selected={isLeafActive}
+          className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius)] transition-all ${
+            isLeafActive
               ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)]"
-              : isActive
+              : isThisNodeActive
                 ? "text-[var(--sidebar-foreground)]"
-                : "text-[var(--sidebar-foreground)] hover:bg-[var(--foreground)]/5"
+                : "text-[var(--sidebar-foreground)]/70 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--foreground)]/5"
           }`}
           style={{ fontFamily: "var(--font-family-nobel)" }}
           onClick={() => {
-            onSelect(item.id);
+            onNavigate(thisPath);
             if (!open) setOpen(true);
           }}
         >
-          {item.icon}
+          {node.icon && resolveIcon(node.icon, isSmallIcon)}
           <span
             style={{
               fontSize: "var(--text-sm)",
-              fontWeight: isActive ? ("var(--font-weight-bold)" as any) : ("var(--font-weight-book)" as any),
+              fontWeight: isThisNodeActive ? ("var(--font-weight-bold)" as any) : ("var(--font-weight-book)" as any),
             }}
           >
-            {item.label}
+            {node.label}
           </span>
           <span className="ml-auto">
             {open ? (
@@ -221,38 +233,17 @@ function SidebarNavItem({
       <CollapsibleContent>
         <div
           role="group"
-          className="ml-4 pl-3 border-l border-[var(--sidebar-border)]/20 mt-1 space-y-0.5"
+          className="ml-4 pl-3 border-l border-[var(--sidebar-border)]/20 mt-0.5 space-y-0.5"
         >
-          {item.children.map((child) => {
-            const isSubActive = isActive && activeSubSection === child.id;
-            return (
-              <button
-                key={child.id}
-                role="treeitem"
-                aria-selected={isSubActive}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectSub(item.id, child.id);
-                }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius)] transition-all ${
-                  isSubActive
-                    ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)]"
-                    : "text-[var(--sidebar-foreground)]/70 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--foreground)]/5"
-                }`}
-                style={{ fontFamily: "var(--font-family-nobel)" }}
-              >
-                {child.icon}
-                <span
-                  style={{
-                    fontSize: "var(--text-sm)",
-                    fontWeight: isSubActive ? ("var(--font-weight-bold)" as any) : ("var(--font-weight-book)" as any),
-                  }}
-                >
-                  {child.label}
-                </span>
-              </button>
-            );
-          })}
+          {node.children!.map((child) => (
+            <SidebarNavItem
+              key={child.id}
+              node={child}
+              depth={depth + 1}
+              activePath={activePath}
+              onNavigate={onNavigate}
+            />
+          ))}
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -266,12 +257,17 @@ function SidebarNavItem({
 // ──────────────────────────────────────────────────
 export function Shell() {
   const [darkMode, setDarkMode] = useState(false);
-  const [activeSection, setActiveSection] = useState<Section>("overview");
-  const [activeSubSection, setActiveSubSection] = useState<string | null>(null);
+  // activePath is a slash-delimited path e.g. "components/actions/button/variants"
+  const [activePath, setActivePath] = useState("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+
+  // Derived state
+  const pathSegments = activePath.split("/");
+  const activeSection = (validSections.includes(pathSegments[0]) ? pathSegments[0] : "overview") as Section;
+  const subPath = pathSegments.length > 1 ? pathSegments.slice(1).join("/") : null;
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode((prev) => {
@@ -285,16 +281,8 @@ export function Shell() {
     });
   }, []);
 
-  const handleNavigate = useCallback((section: string) => {
-    setActiveSection(section as Section);
-    setActiveSubSection(null);
-    setMobileMenuOpen(false);
-    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
-
-  const handleSubNavigate = useCallback((section: Section, subId: string) => {
-    setActiveSection(section);
-    setActiveSubSection(subId);
+  const handleNavigate = useCallback((path: string) => {
+    setActivePath(path);
     setMobileMenuOpen(false);
     mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
@@ -302,15 +290,24 @@ export function Shell() {
   const renderContent = () => {
     switch (activeSection) {
       case "tokens":
-        return <TokensSection searchQuery={searchQuery} subFilter={activeSubSection} />;
+        return <TokensSection searchQuery={searchQuery} subFilter={subPath?.split("/")[0] ?? null} />;
       case "styles":
-        return <StylesSection searchQuery={searchQuery} subFilter={activeSubSection} />;
+        return <StylesSection searchQuery={searchQuery} subFilter={subPath?.split("/")[0] ?? null} />;
       case "components":
-        return <ComponentsSection searchQuery={searchQuery} subFilter={activeSubSection} />;
+        return <ComponentsSection searchQuery={searchQuery} subFilter={subPath ?? null} />;
+      case "utilities":
+        return <UtilitiesSection searchQuery={searchQuery} />;
+      case "accessibility":
+        return <AccessibilitySection searchQuery={searchQuery} />;
+      case "labs":
+        return <LabsSection searchQuery={searchQuery} />;
       default:
         return <OverviewSection onNavigate={handleNavigate} />;
     }
   };
+
+  // Top-level section nodes for toolbar tabs
+  const topLevelSections = sitemap.map((node) => node.id);
 
   return (
     <div
@@ -410,18 +407,18 @@ export function Shell() {
 
         {/* ToolbarGroup — Section tabs (desktop) */}
         <nav
-          className="hidden md:flex items-center gap-1 ml-auto mr-2"
+          className="hidden lg:flex items-center gap-1 ml-auto mr-2"
           role="tablist"
           aria-label="Main sections"
         >
-          {(["overview", "tokens", "styles", "components"] as Section[]).map((section) => (
+          {topLevelSections.map((sectionId) => (
             <button
-              key={section}
+              key={sectionId}
               role="tab"
-              aria-selected={activeSection === section}
-              onClick={() => handleNavigate(section)}
-              className={`px-3 py-1.5 rounded-[var(--radius)] transition-all ${
-                activeSection === section
+              aria-selected={activeSection === sectionId}
+              onClick={() => handleNavigate(sectionId)}
+              className={`px-2.5 py-1.5 rounded-[var(--radius)] transition-all ${
+                activeSection === sectionId
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "text-[var(--foreground)] hover:bg-[var(--foreground)]/5"
               }`}
@@ -433,14 +430,14 @@ export function Shell() {
                 letterSpacing: "0.04em",
               }}
             >
-              {section}
+              {sectionId === "accessibility" ? "A11Y" : sectionId}
             </button>
           ))}
         </nav>
 
         {/* ToolbarDivider */}
         <div
-          className="hidden md:block w-px h-6"
+          className="hidden lg:block w-px h-6"
           style={{ background: "var(--border)", opacity: 0.2 }}
           role="separator"
         />
@@ -507,16 +504,15 @@ export function Shell() {
                 </span>
               </div>
 
-              {/* NavDrawerBody — Tree (mirrors Fluent Tree → TreeItem) */}
+              {/* NavDrawerBody — Tree (driven by sitemap.ts) */}
               <div role="tree" aria-label="Design system navigation">
-                {navItems.map((item) => (
+                {sitemap.map((node) => (
                   <SidebarNavItem
-                    key={item.id}
-                    item={item}
-                    activeSection={activeSection}
-                    activeSubSection={activeSubSection}
-                    onSelect={handleNavigate}
-                    onSelectSub={handleSubNavigate}
+                    key={node.id}
+                    node={node}
+                    depth={0}
+                    activePath={activePath}
+                    onNavigate={handleNavigate}
                   />
                 ))}
               </div>
@@ -618,7 +614,7 @@ export function Shell() {
                     color: "var(--sidebar-foreground)",
                   }}
                 >
-                  v1.0.0 — Feb 2026
+                  v2.0.0 — Feb 2026
                 </span>
               </div>
             </div>

@@ -1,6 +1,6 @@
 # Information Architecture — Lexus Design System Explorer
 
-> **Version:** 1.0.0 | **Last updated:** 2026-02-16
+> **Version:** 2.0.0 | **Last updated:** 2026-02-16
 > **Source of truth:** `/src/app/sitemap.ts` (canonical navigation tree)
 
 ---
@@ -14,6 +14,7 @@ The **Lexus Design System Explorer** is a single-page React application that sho
 - **CSS-first:** All visual properties (colours, typography, spacing, radius, elevation, motion) are driven by CSS custom properties defined in `/src/styles/theme.css` and `/src/styles/fonts.css`. Updating the CSS automatically updates the entire explorer.
 - **Single source of truth:** The navigation tree is codified in `/src/app/sitemap.ts` so sidebar, toolbar, search, and this document all derive from the same data.
 - **Fluent UI v9 patterns:** The shell mirrors Fluent UI v9 component architecture — `NavDrawer` with `NavCategory`/`NavSubItem` for the sidebar, `Toolbar` with `ToolbarButton`/`ToolbarDivider`/`ToolbarGroup` for the header — implemented with Radix/shadcn primitives.
+- **Deep navigation:** The sitemap supports multi-level nesting (e.g. Components > Actions > Button > Variants/States/Usage) with path-based state management.
 
 ---
 
@@ -22,7 +23,7 @@ The **Lexus Design System Explorer** is a single-page React application that sho
 ```
 +──────────────────────────────────────────────────────────────+
 |  TOOLBAR (Header)                                            |
-|  [Hamburger/Collapse] [Logo] | [Search] [Tabs] | [Theme]    |
+|  [Hamburger/Collapse] [Logo] | [Search] [Tabs×7] | [Theme]  |
 +──────┬───────────────────────────────────────────────────────+
 |      |                                                       |
 |  NAV |  MAIN CONTENT AREA                                    |
@@ -32,7 +33,10 @@ The **Lexus Design System Explorer** is a single-page React application that sho
 |      |  - OverviewSection                                    |
 |      |  - TokensSection                                      |
 |      |  - StylesSection                                      |
-|      |  - ComponentsSection                                  |
+|      |  - ComponentsSection (+ ComponentDetailView)           |
+|      |  - UtilitiesSection                                   |
+|      |  - AccessibilitySection                               |
+|      |  - LabsSection                                        |
 |      |                                                       |
 +──────+───────────────────────────────────────────────────────+
 ```
@@ -43,30 +47,30 @@ The **Lexus Design System Explorer** is a single-page React application that sho
 | ----------------- | ---------------------------------------------------------- | ---------------------------- |
 | **Shell**         | Root layout — toolbar, sidebar, main content               | `Shell.tsx`                  |
 | **Toolbar**       | Header bar — hamburger, logo, search, section tabs, theme  | Inline in `Shell.tsx`        |
-| **NavDrawer**     | Collapsible sidebar with tree navigation                   | Inline in `Shell.tsx`        |
-| **SidebarNavItem**| Individual nav item with collapsible sub-items             | Inline in `Shell.tsx`        |
+| **NavDrawer**     | Collapsible sidebar with recursive tree navigation         | Inline in `Shell.tsx`        |
+| **SidebarNavItem**| Recursive nav item — handles any depth from sitemap tree   | Inline in `Shell.tsx`        |
 | **Toaster**       | Toast notifications (copy-to-clipboard feedback)           | `App.tsx` (via sonner)       |
 
 ### Global Controls
 
 | Control             | Behaviour                                                              |
 | ------------------- | ---------------------------------------------------------------------- |
-| **Search**          | Filters tokens/styles/components by name, CSS variable, or value       |
-| **Section Tabs**    | Overview, Tokens, Styles, Components — switches the active section     |
-| **Sub-nav Items**   | Clicking e.g. "Colour" under Tokens filters that section to Colour only|
+| **Search**          | Filters tokens/styles/components/utilities by name, CSS variable, etc. |
+| **Section Tabs**    | 7 tabs: Overview, Tokens, Styles, Components, Utilities, A11Y, Labs    |
+| **Sub-nav Items**   | Deep navigation via path-based state (e.g. `components/actions/button`)|
 | **Dark/Light Mode** | Toggles `.dark` class on `<html>`, swapping CSS custom properties      |
 | **Sidebar Toggle**  | Desktop: collapses sidebar width. Mobile: overlay drawer               |
 
 ---
 
-## 3. Navigation Tree
+## 3. Navigation Tree (v2.0)
 
 ```
 Overview
   (no sub-sections — dashboard landing)
 
 Tokens
-  +-- Colour
+  +-- Colours
   +-- Sidebar Colours
   +-- Typography
   +-- Spacing
@@ -75,19 +79,52 @@ Tokens
   +-- Motion
 
 Styles
-  +-- Colour Styles
+  +-- Semantic Colour Styles
   +-- Text Styles
   +-- Effect Styles
   +-- Grid Styles
 
 Components
-  +-- Actions          (Button, Toggle)
-  +-- Data Display     (Badge, Avatar)
-  +-- Feedback         (Progress, Alert)
-  +-- Forms            (Input, Checkbox, Switch, Slider, Select, Radio Group)
-  +-- Layout           (Separator, Card)
-  +-- Navigation       (Tabs)
-  +-- Overlays         (Tooltip)
+  +-- Actions
+  |     +-- Button
+  |     |     +-- Variants
+  |     |     +-- States
+  |     |     +-- Usage Examples
+  |     +-- Toggle
+  |           +-- Variants
+  |           +-- States
+  |           +-- Usage Examples
+  +-- Data Display
+  |     +-- Badge
+  |     +-- Avatar
+  +-- Feedback
+  |     +-- Progress
+  |     +-- Alert
+  +-- Forms
+  |     +-- Input
+  |     +-- Checkbox
+  |     +-- Switch
+  |     +-- Slider
+  |     +-- Select
+  |     +-- Radio Group
+  +-- Layout
+  |     +-- Card
+  |     +-- Separator
+  +-- Navigation
+  |     +-- Tabs
+  +-- Overlays
+        +-- Tooltip
+
+Utilities
+  (helper classes, mixins, system utilities — 12 items across 6 categories)
+
+Accessibility
+  +-- Colour Contrast (live WCAG 2.1 audit)
+  +-- ARIA Roles (12 component guides)
+  +-- Keyboard (9 interaction patterns)
+
+Labs
+  (10 experimental items: components, tokens, patterns — 3 status levels)
 ```
 
 ---
@@ -123,7 +160,7 @@ The landing dashboard providing at-a-glance stats and previews.
 | ---------------- | ----- | ------------ |
 | Colour           | 25    | Colour swatch + live computed value |
 | Sidebar Colours  | 8     | Colour swatch + live computed value |
-| Typography       | 12    | Font specimen at variable size/weight |
+| Typography       | 14    | Font specimen at variable size/weight |
 | Spacing          | 13    | Horizontal bar at token width |
 | Radius           | 4     | Rounded box with token border-radius |
 | Elevation        | 1     | Card with token box-shadow |
@@ -133,55 +170,82 @@ The landing dashboard providing at-a-glance stats and previews.
 
 Composite style definitions that combine multiple tokens. Organised into 4 sections:
 
-| Section          | Entries | Preview                                        |
-| ---------------- | ------- | ---------------------------------------------- |
-| **Colour Styles**| 11      | Colour swatches for each CSS variable          |
-| **Text Styles**  | 8       | Live type specimen at defined size/weight      |
-| **Effect Styles**| 1       | Card with applied box-shadow                   |
-| **Grid Styles**  | 2       | Visual column grid (12-col / 4-col)            |
-
-Each style card shows: name, description, live preview, and copyable CSS variables.
+| Section                    | Entries | Preview                                        |
+| -------------------------- | ------- | ---------------------------------------------- |
+| **Semantic Colour Styles** | 11      | Colour swatches for each CSS variable          |
+| **Text Styles**            | 10      | Live type specimen at defined size/weight      |
+| **Effect Styles**          | 1       | Card with applied box-shadow                   |
+| **Grid Styles**            | 2       | Visual column grid (12-col / 4-col)            |
 
 ### 4.4 Components (`ComponentsSection.tsx`)
 
-15 interactive UI components with a playground. Each component card expands to reveal:
+15 interactive UI components with a playground. Supports two view modes:
 
-| Playground Panel     | Content                                              |
-| -------------------- | ---------------------------------------------------- |
-| **Description**      | Component purpose and usage                          |
-| **Variants**         | Tag list of all variants                             |
-| **States**           | Tag list of interactive states                       |
-| **Live Preview**     | Rendered component with current property values      |
-| **Property Editor**  | Controls for variant, size, disabled, text, etc.     |
+**List view** — Shows all components (optionally filtered by category) as expandable cards.
 
-**Component Registry:**
+**Detail view** — Navigated via sidebar (e.g. Components > Actions > Button). Shows:
 
-| Component    | Category     | Variants                                                    | Status |
-| ------------ | ------------ | ----------------------------------------------------------- | ------ |
-| Button       | Actions      | Default, Destructive, Outline, Secondary, Ghost, Link       | Ready  |
-| Toggle       | Actions      | Default, Outline                                            | Ready  |
-| Badge        | Data Display | Default, Secondary, Destructive, Outline                    | Ready  |
-| Avatar       | Data Display | Default, Fallback                                           | Ready  |
-| Progress     | Feedback     | Default                                                     | Ready  |
-| Alert        | Feedback     | Default, Destructive                                        | Ready  |
-| Input        | Forms        | Default                                                     | Ready  |
-| Checkbox     | Forms        | Default                                                     | Ready  |
-| Switch       | Forms        | Default                                                     | Ready  |
-| Slider       | Forms        | Default                                                     | Ready  |
-| Select       | Forms        | Default                                                     | Ready  |
-| Radio Group  | Forms        | Default                                                     | Ready  |
-| Separator    | Layout       | Horizontal, Vertical                                        | Ready  |
-| Card         | Layout       | Default                                                     | Ready  |
-| Tabs         | Navigation   | Default                                                     | Ready  |
-| Tooltip      | Overlays     | Default                                                     | Ready  |
+| Tab              | Content                                              |
+| ---------------- | ---------------------------------------------------- |
+| **Variants**     | Live playground with property editor + variant list  |
+| **States**       | Grid of state cards (Default, Hover, Active, etc.)   |
+| **Usage Examples**| Do/Don't guidelines, code snippet, live preview     |
+
+### 4.5 Utilities (`UtilitiesSection.tsx`)
+
+12 helper classes and CSS mixins built on design system tokens:
+
+| Category       | Items |
+| -------------- | ----- |
+| Accessibility  | 1     |
+| Effects        | 2     |
+| Interaction    | 1     |
+| Layout         | 3     |
+| Motion         | 2     |
+| Typography     | 3     |
+
+Each utility shows: name, description, category badge, copyable CSS snippet.
+
+### 4.6 Accessibility (`AccessibilitySection.tsx`)
+
+WCAG 2.1 compliance reference with three tabbed views:
+
+| Tab                   | Content                                                |
+| --------------------- | ------------------------------------------------------ |
+| **Colour Contrast**   | Live contrast ratio audit of 9 token pairs, WCAG AA/AAA badges |
+| **ARIA Roles**        | 12 component guides with role, attributes, keyboard patterns |
+| **Keyboard**          | 9 keyboard interaction patterns with visual key indicators |
+
+### 4.7 Labs (`LabsSection.tsx`)
+
+Experimental components, tokens, and patterns under active exploration:
+
+| Status     | Count | Meaning                        |
+| ---------- | ----- | ------------------------------ |
+| Exploring  | 4     | Early investigation phase      |
+| Prototype  | 3     | Working prototype, not styled  |
+| In Review  | 3     | Ready for design system review |
 
 ---
 
 ## 5. Data Architecture
 
-### 5.1 Design Tokens (`design-tokens.ts`)
+### 5.1 Sitemap (`sitemap.ts`) — v2.0
 
-All token data is defined in `/src/app/components/design-tokens.ts`. This file exports:
+The sitemap is the canonical navigation tree. Each node has:
+- `id` — unique slug for URL and state management
+- `label` — display name
+- `description` — search/docs
+- `icon` — lucide-react icon name (resolved at render time)
+- `children` — nested sub-items (unlimited depth)
+- `tags` — optional search/filter tags
+- `collapsible` — sidebar collapsible flag
+
+Utility functions:
+- `flattenSitemap()` — flattens tree for search indexing
+- `countSitemapNodes()` — total node count for analytics
+
+### 5.2 Design Tokens (`design-tokens.ts`)
 
 ```
 TokenGroup[]           — 7 groups with DesignToken[] arrays
@@ -191,35 +255,17 @@ getComponentsByCategory() — utility to group components
 getLiveTokenValue()    — reads computed CSS variable value at runtime
 ```
 
-### 5.2 CSS Custom Properties (`theme.css`)
-
-The design system is defined entirely through CSS custom properties:
+### 5.3 CSS Custom Properties (`theme.css`)
 
 ```
 :root {
   /* Colours (25 tokens) */
-  --background, --foreground, --card, --primary, --secondary,
-  --accent, --destructive, --border, --input, --ring,
-  --chart-1 through --chart-5, --muted, --popover,
-  + foreground variants for each
-
   /* Sidebar Colours (8 tokens) */
-  --sidebar, --sidebar-foreground, --sidebar-primary,
-  --sidebar-accent, --sidebar-border, --sidebar-ring,
-  + foreground variants
-
-  /* Typography (12 tokens) */
-  --font-family-nobel, --font-size,
-  --text-h1 through --text-h5, --text-subtitle, --text-body, --text-label,
-  --font-weight-book, --font-weight-bold
-
-  /* Spacing (defined via Tailwind defaults, referenced as --spacing-N) */
-
+  /* Typography (14 tokens) */
   /* Radius (4 tokens) */
-  --radius, --radius-card, --radius-modal
-
   /* Elevation (1 token) */
-  --elevation-sm
+  /* Motion (6 tokens) */
+  /* Spacing (13 tokens) */
 }
 
 .dark {
@@ -227,7 +273,7 @@ The design system is defined entirely through CSS custom properties:
 }
 ```
 
-### 5.3 Font Faces (`fonts.css`)
+### 5.4 Font Faces (`fonts.css`)
 
 ```
 Nobel-Book    (400) — woff2 from lexus.com.au
@@ -237,50 +283,19 @@ Nobel-Bold    (700) — woff2 from lexus.com.au
 
 ---
 
-## 6. Interaction Patterns
+## 6. Navigation State
 
-### 6.1 Navigation Flow
-
-```
-User clicks sidebar item
-  -> setActiveSection(section)
-  -> setActiveSubSection(null)
-  -> Main content renders corresponding section component
-  -> Scroll resets to top
-
-User clicks sidebar sub-item
-  -> setActiveSection(parentSection)
-  -> setActiveSubSection(subId)
-  -> Section component filters to matching group/category
-  -> Scroll resets to top
-```
-
-### 6.2 Search Flow
+The Shell uses path-based navigation state:
 
 ```
-User types in search bar
-  -> searchQuery state updates
-  -> Active section component filters its items by name/cssVar/value/description
-  -> No-results state shown if empty
+activePath: string    // e.g. "components/actions/button/variants"
 ```
 
-### 6.3 Copy-to-Clipboard
+This is split into:
+- `activeSection` — first segment (overview, tokens, styles, components, utilities, accessibility, labs)
+- `subPath` — remaining segments passed to section components
 
-```
-User clicks copy button next to CSS variable
-  -> navigator.clipboard.writeText(text)
-  -> Sonner toast: "Copied to clipboard"
-  -> Button icon flips to check mark for 2 seconds
-```
-
-### 6.4 Dark Mode
-
-```
-User clicks theme toggle button
-  -> document.documentElement.classList.toggle("dark")
-  -> All var(--*) values swap to .dark overrides
-  -> Entire UI updates instantly — no re-render needed for CSS
-```
+The sidebar tree recursively renders from `sitemap.ts`, with each `SidebarNavItem` determining its active/expanded state from the current path depth.
 
 ---
 
@@ -290,20 +305,19 @@ User clicks theme toggle button
 /src
   /app
     App.tsx                          — Root component (Shell + Toaster)
-    sitemap.ts                       — Canonical navigation tree
+    sitemap.ts                       — Canonical navigation tree (v2.0)
     information-architecture.md      — This document
     /components
-      Shell.tsx                      — Application shell (toolbar + nav + layout)
+      Shell.tsx                      — Application shell (toolbar + recursive nav + layout)
       OverviewSection.tsx            — Overview dashboard
       TokensSection.tsx              — Token explorer with previews
       StylesSection.tsx              — Style definitions with live previews
-      ComponentsSection.tsx          — Component playground
+      ComponentsSection.tsx          — Component playground + detail views
+      UtilitiesSection.tsx           — Helper classes and CSS mixins
+      AccessibilitySection.tsx       — WCAG compliance reference
+      LabsSection.tsx                — Experimental items
       design-tokens.ts               — Token/style/component data
       /ui                            — shadcn/ui primitives (Radix-based)
-        accordion.tsx, badge.tsx, button.tsx, card.tsx, checkbox.tsx,
-        collapsible.tsx, input.tsx, label.tsx, progress.tsx, scroll-area.tsx,
-        select.tsx, separator.tsx, slider.tsx, switch.tsx, tabs.tsx,
-        toggle.tsx, tooltip.tsx, ...
       /figma
         ImageWithFallback.tsx         — Protected system component
   /styles
@@ -322,11 +336,12 @@ All generated UI adheres to the Lexus Kit design system through these rules:
 | Aspect      | Implementation                                                           |
 | ----------- | ------------------------------------------------------------------------ |
 | **Colours** | All colours reference `var(--*)` from `theme.css`. No hardcoded values.  |
-| **Typography** | All text uses `font-family: var(--font-family-nobel)` (Nobel font faces from `fonts.css`). Sizes use `var(--text-h1)` through `var(--text-label)`. Weights use `var(--font-weight-book)` and `var(--font-weight-bold)`. |
-| **Spacing** | Margins, padding, and gaps use Tailwind utilities backed by the spacing scale. |
+| **Typography** | All text uses `font-family: var(--font-family-nobel)` (Nobel font faces from `fonts.css`). Sizes use `var(--text-h1)` through `var(--text-xs)`. Weights use `var(--font-weight-book)` and `var(--font-weight-bold)`. Monospace only for code-display contexts. |
+| **Spacing** | Margins, padding, and gaps use Tailwind utilities backed by `--spacing-*` tokens. |
 | **Radius**  | All rounded corners use `var(--radius)`, `var(--radius-card)`, or `var(--radius-modal)`. |
 | **Elevation** | Box shadows use `var(--elevation-sm)`.                                 |
 | **Borders** | Border colours reference `var(--border)` or `var(--sidebar-border)`.     |
+| **Motion**  | Transitions use `var(--duration-*)` and `var(--easing-*)` tokens.        |
 | **Dark Mode** | Swapping `.dark` on `<html>` automatically overrides all colour tokens. |
 
 > Updating `/src/styles/theme.css` or `/src/styles/fonts.css` will propagate changes across the entire application without modifying any component code.
