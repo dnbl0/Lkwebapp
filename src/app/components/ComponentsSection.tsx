@@ -21,6 +21,7 @@ import {
   Italic,
   Code,
   Star,
+  Play,
 } from "lucide-react";
 
 // ──────────────────────────────────────────────────
@@ -673,16 +674,11 @@ function ComponentRenderer({
 }
 
 // ──────────────────────────────────────────────────
-// Component detail view — individual component with Variants/States/Usage tabs
+// Component Card — expandable card for list view
 // ──────────────────────────────────────────────────
 
-function ComponentDetailView({
-  component,
-  activeTab,
-}: {
-  component: ComponentEntry;
-  activeTab: string | null;
-}) {
+function ComponentCard({ component }: { component: ComponentEntry }) {
+  const [expanded, setExpanded] = useState(false);
   const [propValues, setPropValues] = useState<Record<string, any>>(() => {
     const initial: Record<string, any> = {};
     component.properties.forEach((p) => {
@@ -695,50 +691,36 @@ function ComponentDetailView({
     setPropValues((prev) => ({ ...prev, [name]: value }));
   };
 
-  const resolvedTab = activeTab || "variants";
-
   return (
-    <div className="space-y-6">
-      {/* Component header */}
-      <div>
-        <div className="flex items-center gap-3 mb-2">
-          <h2
-            style={{
-              fontFamily: "var(--font-family-nobel)",
-              fontSize: "var(--text-h4)",
-              fontWeight: "var(--font-weight-book)" as any,
-              textTransform: "uppercase" as const,
-              color: "var(--foreground)",
-            }}
-          >
-            {component.name}
-          </h2>
-          <span
-            className="px-2 py-0.5 rounded-full"
-            style={{
-              fontFamily: "var(--font-family-nobel)",
-              fontSize: "var(--text-xs)",
-              fontWeight: "var(--font-weight-bold)" as any,
-              textTransform: "uppercase" as const,
-              background: "color-mix(in srgb, var(--accent) 10%, transparent)",
-              color: "var(--accent)",
-            }}
-          >
-            {component.status === "ready" ? "Ready for Dev" : component.status}
-          </span>
-        </div>
-        <p
+    <div
+      className="rounded-[var(--radius-card)] border border-[var(--border)]/20 overflow-hidden"
+      style={{ backgroundColor: "var(--card)" }}
+    >
+      {/* Card header — clickable to expand */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center gap-3 px-5 py-4 hover:bg-[var(--foreground)]/[0.02] transition-colors text-left"
+      >
+        {expanded ? (
+          <ChevronDown className="w-4 h-4" style={{ color: "var(--muted-foreground)" }} />
+        ) : (
+          <ChevronRight className="w-4 h-4" style={{ color: "var(--muted-foreground)" }} />
+        )}
+        <span
+          className="flex-1"
           style={{
             fontFamily: "var(--font-family-nobel)",
             fontSize: "var(--text-body)",
-            fontWeight: "var(--font-weight-book)" as any,
-            color: "var(--muted-foreground)",
+            fontWeight: "var(--font-weight-bold)" as any,
+            color: "var(--foreground)",
           }}
         >
-          {component.description}
-        </p>
+          {component.name}
+        </span>
+
+        {/* Category badge */}
         <span
-          className="inline-block mt-2 px-2 py-0.5 rounded-full"
+          className="hidden sm:inline px-2 py-0.5 rounded-full"
           style={{
             fontFamily: "var(--font-family-nobel)",
             fontSize: "var(--text-xs)",
@@ -750,34 +732,54 @@ function ComponentDetailView({
         >
           {component.category}
         </span>
-      </div>
 
-      {/* Tab indicator */}
-      <div className="flex items-center gap-2 border-b border-[var(--border)]/20 pb-2">
-        {["variants", "states", "usage"].map((tab) => (
-          <span
-            key={tab}
-            className="px-3 py-1.5 rounded-t-[var(--radius)]"
+        {/* Status badge */}
+        <span
+          className="px-2 py-0.5 rounded-full"
+          style={{
+            fontFamily: "var(--font-family-nobel)",
+            fontSize: "var(--text-xs)",
+            fontWeight: "var(--font-weight-bold)" as any,
+            textTransform: "uppercase" as const,
+            background: "color-mix(in srgb, var(--accent) 10%, transparent)",
+            color: "var(--accent)",
+          }}
+        >
+          {component.status === "ready" ? "Ready" : component.status}
+        </span>
+
+        {/* Variant count */}
+        <span
+          className="hidden md:inline"
+          style={{
+            fontFamily: "var(--font-family-nobel)",
+            fontSize: "var(--text-xs)",
+            color: "var(--muted-foreground)",
+          }}
+        >
+          {component.variants.length} variant{component.variants.length !== 1 ? "s" : ""}
+        </span>
+      </button>
+
+      {/* Expanded content */}
+      {expanded && (
+        <div className="border-t border-[var(--border)]/10 px-5 py-5 space-y-4">
+          {/* Description */}
+          <p
             style={{
               fontFamily: "var(--font-family-nobel)",
-              fontSize: "var(--text-label)",
-              fontWeight: "var(--font-weight-bold)" as any,
-              textTransform: "uppercase" as const,
-              color: resolvedTab === tab ? "var(--accent)" : "var(--muted-foreground)",
-              borderBottom: resolvedTab === tab ? "2px solid var(--accent)" : "2px solid transparent",
+              fontSize: "var(--text-sm)",
+              fontWeight: "var(--font-weight-book)" as any,
+              color: "var(--muted-foreground)",
             }}
           >
-            {tab === "usage" ? "Usage Examples" : tab}
-          </span>
-        ))}
-      </div>
+            {component.description}
+          </p>
 
-      {/* Variants tab */}
-      {resolvedTab === "variants" && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5">
+          {/* Live preview + property editor */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
             <div
-              className="p-6 rounded-[var(--radius-card)] border border-[var(--border)]/15 flex items-center justify-center min-h-[160px]"
+              className="p-6 rounded-[var(--radius-card)] border border-[var(--border)]/15 flex items-center justify-center min-h-[120px]"
               style={{ backgroundColor: "var(--background)" }}
             >
               <ComponentRenderer component={component} values={propValues} />
@@ -790,6 +792,8 @@ function ComponentDetailView({
               />
             )}
           </div>
+
+          {/* Variants list */}
           <div>
             <span
               style={{
@@ -800,7 +804,7 @@ function ComponentDetailView({
                 color: "var(--muted-foreground)",
               }}
             >
-              All Variants
+              Variants
             </span>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {component.variants.map((v) => (
@@ -819,186 +823,8 @@ function ComponentDetailView({
               ))}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* States tab */}
-      {resolvedTab === "states" && (
-        <div className="space-y-4">
-          <p
-            style={{
-              fontFamily: "var(--font-family-nobel)",
-              fontSize: "var(--text-sm)",
-              fontWeight: "var(--font-weight-book)" as any,
-              color: "var(--muted-foreground)",
-            }}
-          >
-            Interactive states for the {component.name} component. Each state is demonstrated below
-            with the default variant applied.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {component.states.map((state) => (
-              <div
-                key={state}
-                className="p-5 rounded-[var(--radius-card)] border border-[var(--border)]/20"
-                style={{ backgroundColor: "var(--card)" }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-family-nobel)",
-                    fontSize: "var(--text-label)",
-                    fontWeight: "var(--font-weight-bold)" as any,
-                    textTransform: "uppercase" as const,
-                    color: "var(--muted-foreground)",
-                  }}
-                >
-                  {state}
-                </span>
-                <div
-                  className="mt-3 p-4 rounded-[var(--radius)] flex items-center justify-center min-h-[60px]"
-                  style={{ backgroundColor: "var(--background)" }}
-                >
-                  <ComponentRenderer
-                    component={component}
-                    values={{
-                      ...propValues,
-                      ...(state === "Disabled" ? { disabled: "true" } : {}),
-                      ...(state === "Checked" || state === "Pressed" || state === "Selected"
-                        ? { checked: "true", pressed: "true" }
-                        : {}),
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Usage tab */}
-      {resolvedTab === "usage" && (
-        <div className="space-y-5">
-          <p
-            style={{
-              fontFamily: "var(--font-family-nobel)",
-              fontSize: "var(--text-sm)",
-              fontWeight: "var(--font-weight-book)" as any,
-              color: "var(--muted-foreground)",
-            }}
-          >
-            Common usage patterns and guidelines for the {component.name} component.
-          </p>
-
-          {/* Usage guidelines */}
-          <div
-            className="rounded-[var(--radius-card)] border border-[var(--border)]/20 p-5 space-y-4"
-            style={{ backgroundColor: "var(--card)" }}
-          >
-            <h4
-              style={{
-                fontFamily: "var(--font-family-nobel)",
-                fontSize: "var(--text-body)",
-                fontWeight: "var(--font-weight-bold)" as any,
-                color: "var(--foreground)",
-              }}
-            >
-              Guidelines
-            </h4>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <span
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={{
-                    backgroundColor: "color-mix(in srgb, var(--chart-2) 15%, transparent)",
-                    color: "var(--chart-2)",
-                    fontFamily: "var(--font-family-nobel)",
-                    fontSize: "var(--text-xs)",
-                    fontWeight: "var(--font-weight-bold)" as any,
-                  }}
-                >
-                  Do
-                </span>
-                <p
-                  style={{
-                    fontFamily: "var(--font-family-nobel)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-weight-book)" as any,
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Use the {component.name} component with the design system tokens for consistent styling.
-                  Always provide an accessible label or aria attribute.
-                </p>
-              </div>
-              <div className="flex items-start gap-3">
-                <span
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={{
-                    backgroundColor: "color-mix(in srgb, var(--destructive) 15%, transparent)",
-                    color: "var(--destructive)",
-                    fontFamily: "var(--font-family-nobel)",
-                    fontSize: "var(--text-xs)",
-                    fontWeight: "var(--font-weight-bold)" as any,
-                  }}
-                >
-                  No
-                </span>
-                <p
-                  style={{
-                    fontFamily: "var(--font-family-nobel)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-weight-book)" as any,
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Avoid overriding the component's design tokens with hardcoded values.
-                  Do not use this component outside of its intended context.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Code snippet */}
-          <div
-            className="rounded-[var(--radius-card)] border border-[var(--border)]/20 overflow-hidden"
-            style={{ backgroundColor: "var(--card)" }}
-          >
-            <div className="px-5 py-3 border-b border-[var(--border)]/10">
-              <span
-                style={{
-                  fontFamily: "var(--font-family-nobel)",
-                  fontSize: "var(--text-label)",
-                  fontWeight: "var(--font-weight-bold)" as any,
-                  textTransform: "uppercase" as const,
-                  color: "var(--muted-foreground)",
-                }}
-              >
-                Example Usage
-              </span>
-            </div>
-            <pre
-              className="p-5 overflow-x-auto"
-              style={{
-                fontFamily: "monospace",
-                fontSize: "var(--text-label)",
-                color: "var(--foreground)",
-                lineHeight: 1.7,
-              }}
-            >
-{`import { ${component.name.replace(/\s/g, "")} } from "./ui/${component.name.toLowerCase().replace(/\s/g, "-")}";
-
-<${component.name.replace(/\s/g, "")}${component.properties
-  .filter((p) => p.default && p.type === "select")
-  .map((p) => `\n  ${p.name}="${p.default}"`)
-  .join("")}${component.properties
-  .filter((p) => p.type === "boolean" && p.default === "true")
-  .map((p) => `\n  ${p.name}`)
-  .join("")}
-/>`}
-            </pre>
-          </div>
-
-          {/* Live preview */}
+          {/* States list */}
           <div>
             <span
               style={{
@@ -1009,13 +835,23 @@ function ComponentDetailView({
                 color: "var(--muted-foreground)",
               }}
             >
-              Preview
+              States
             </span>
-            <div
-              className="mt-2 p-6 rounded-[var(--radius-card)] border border-[var(--border)]/15 flex items-center justify-center min-h-[120px]"
-              style={{ backgroundColor: "var(--background)" }}
-            >
-              <ComponentRenderer component={component} values={propValues} />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {component.states.map((s) => (
+                <span
+                  key={s}
+                  className="px-3 py-1 rounded-[var(--radius)]"
+                  style={{
+                    fontFamily: "var(--font-family-nobel)",
+                    fontSize: "var(--text-sm)",
+                    background: "color-mix(in srgb, var(--foreground) 5%, transparent)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  {s}
+                </span>
+              ))}
             </div>
           </div>
         </div>

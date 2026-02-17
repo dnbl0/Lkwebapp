@@ -19,7 +19,6 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 // Separator) to match the exact component architecture and ARIA roles.
 // ──────────────────────────────────────────────────
 import {
-  Search,
   Sun,
   Moon,
   PanelLeft,
@@ -59,8 +58,8 @@ import { UtilitiesSection } from "./UtilitiesSection";
 import { AccessibilitySection } from "./AccessibilitySection";
 import { LabsSection } from "./LabsSection";
 import { ScrollArea } from "./ui/scroll-area";
-import { Input } from "./ui/input";
 import { Separator } from "./ui/separator";
+import { GlobalSearch } from "./GlobalSearch";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -382,28 +381,11 @@ export function Shell() {
         />
 
         {/* Search — mirrors Fluent SearchBox */}
-        <div className="flex-1 max-w-md">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted-foreground)]" />
-            <Input
-              placeholder="Search tokens, styles, components..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-8 bg-[var(--background)] border-[var(--border)]/20 focus:border-[var(--accent)]"
-              style={{ fontFamily: "var(--font-family-nobel)", fontSize: "var(--text-sm)" }}
-              aria-label="Search"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-sm hover:bg-[var(--foreground)]/10 transition-colors"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
-              </button>
-            )}
-          </div>
-        </div>
+        <GlobalSearch
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onNavigate={handleNavigate}
+        />
 
         {/* ToolbarGroup — Section tabs (desktop) */}
         <nav
